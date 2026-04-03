@@ -12,37 +12,35 @@ python dom_token_check.py domvalapi2.laurenceleccia.com -s HOST --debug
 ```
 
 ```
-[DEBUG] Processing Domain: domvalapi2.laurenceleccia.com
+--- Current DOM validation status: REQUEST_ACCEPTED for domvalapi2.laurenceleccia.com ---
 
---- Current DOM validation status: VALIDATION_IN_PROGRESS for domvalapi2.laurenceleccia.com ---
+[DNS CNAME]
+ Verifying: _acme-challenge.domvalapi2.laurenceleccia.com
+ Expected:  ac.008e062634d1d23a6f432b70454d90a4.domvalapi2.laurenceleccia.com.validate-akdv.net
+ Returned:  ['ac.notherighttoken.validate-akdv.net.']
+ Result:    ❌ FAIL
+ Reason:    No matching record found in results.
 
-[DEBUG] Running CNAME for _acme-challenge.domvalapi2.laurenceleccia.com: ['ac.notherighttoken.validate-akdv.net.']
-[CNAME]
- Verifying:      _acme-challenge.domvalapi2.laurenceleccia.com
- Expected CNAME: ac.008e062634d1d23a6f432b70454d90a4.domvalapi2.laurenceleccia.com.validate-akdv.net
- Actual:         ['ac.notherighttoken.validate-akdv.net.']
- Result:         ❌ FAIL
+[DNS TXT]
+ Verifying: _akamai-host-challenge.domvalapi2.laurenceleccia.com
+ Expected:  JrujKbwLYb3XcFJO9Yy5uwAou7xvRocGn7uDan7wU49-DYw321JfDmKopIxraWim6A
+ Returned:  ['somekindofwrongtoken']
+ Result:    ❌ FAIL
+ Reason:    No matching record found in results.
 
-[DEBUG] Running TXT for _akamai-host-challenge.domvalapi2.laurenceleccia.com: ['somekindofwrongtoken']
-[TXT]
- Verifying:       _akamai-host-challenge.domvalapi2.laurenceleccia.com
- Expected record: G0L73dDkq0FULz27Lnp2Dl9ljcl5tsr38Mh9RNGFkOCdgR1Fi9Py3m6xnkw
- Actual:          ['somekindofwrongtoken']
- Result:          ❌ FAIL
-
-[DEBUG] Checking URL content: https://domvalapi2.laurenceleccia.com/.well-known/akamai/akamai-challenge/6SMXg34TCBcnBp8_2KP1kg
 [HTTP Token]
- Verifying: https://domvalapi2.laurenceleccia.com/.well-known/akamai/akamai-challenge/6SMXg34TCBcnBp8_2KP1kg
- Expected:  G0L73dDkq0FULz27Lnp2Dl9ljcl5tsr38Mh9RNGFkOCdgR1Fi9Py3m6xnkw
- Actual:    DNS Resolution Failed / Server Unreachable
+ Verifying: https://domvalapi2.laurenceleccia.com/.well-known/akamai/akamai-challenge/Tgh14KET5zEw6b_nzfMtvg
+ Expected:  JrujKbwLYb3XcFJO9Yy5uwAou7xvRocGn7uDan7wU49-DYw321JfDmKopIxraWim6A
+ Returned:  'JrujKbwLYb3XcFJO9Yy5uwAou7xvRocGn7uDan7wU49-DYw321JfDmKopIxraWim6a\n'
  Result:    ❌ FAIL
+ Reason:    Case mismatch at index 65: 'a' should be 'A'.
 
-[DEBUG] Checking URL redirect: https://domvalapi2.laurenceleccia.com/.well-known/akamai/akamai-challenge/6SMXg34TCBcnBp8_2KP1kg
-[REDIR]
- Verifying: https://domvalapi2.laurenceleccia.com/.well-known/akamai/akamai-challenge/6SMXg34TCBcnBp8_2KP1kg
- Expected:  https://validation.akamai.com/.well-known/akamai/akamai-challenge/G0L73dDkq0FULz27Lnp2Dl9ljcl5tsr38Mh9RNGFkOCdgR1Fi9Py3m6xnkw
- Actual:    DNS Resolution Failed / Server Unreachable
+[HTTP Redirect]
+ Verifying: https://domvalapi2.laurenceleccia.com/.well-known/akamai/akamai-challenge/Tgh14KET5zEw6b_nzfMtvg
+ Expected:  https://validation.akamai.com/.well-known/akamai/akamai-challenge/JrujKbwLYb3XcFJO9Yy5uwAou7xvRocGn7uDan7wU49-DYw321JfDmKopIxraWim6A
+ Returned:  Status 200
  Result:    ❌ FAIL
+ Reason:    Expected 3xx redirect.
 ```
 
 
