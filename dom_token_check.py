@@ -2,6 +2,7 @@ import argparse
 import sys
 import requests
 import json
+import os
 import dns.resolver
 from akamai.edgegrid import EdgeGridAuth, EdgeRc
 
@@ -21,12 +22,33 @@ def debug(msg: str):
 Parsing argument
 """
 def parse_args():
-    parser = argparse.ArgumentParser(description="Akamai Domain Validation Comparison Tool")
+    """Defines and parses command line arguments, including .edgerc existence checks."""
+    parser = argparse.ArgumentParser(description="Akamai Domain Ownership Manager check")
     parser.add_argument("hostname", help="The target domain/hostname")
     parser.add_argument("-s", "--scope", required=True, type=str.upper, 
                         choices=["HOST", "DOMAIN", "WILDCARD"], help="Validation scope")
+    
+    # Optional .edgerc overrides
+    parser.add_argument("-e", "--edgerc", default="~/.edgerc", help="Path to .edgerc file (default: ~/.edgerc)")
+    parser.add_argument("--section", default="default", help="Section in .edgerc file (default: default)")
+    
+    # Optional Account ID override
+    parser.add_argument("-a", "--account", help="Account Switch Key (overrides .edgerc account_key)")
+    
     parser.add_argument("--debug", action="store_true", help="Enable debug output")
-    return parser.parse_args()
+    
+    args = parser.parse_args()
+
+    # Expand the tilde (~) if present in the path
+    args.edgerc = os.path.expanduser(args.edgerc)
+
+    # Check if the file exists before proceeding
+    if not os.path.exists(args.edgerc):
+        print(f"❌ Error: The .edgerc file was not found at: {args.edgerc}")
+        sys.exit(1)
+
+    return args
+
 
 """
 Check DNS Records (CNAME or TXT)
@@ -58,6 +80,7 @@ def get_dns_record(domain, record_type, expected_content):
 Check HTTP Content
 """
 def check_http_content(url, expected_content):
+    """Fetches HTTP content and initiates strict character verification."""
     debug(f"Checking URL content: {url}")
     try:
         response = requests.get(url, timeout=(5, 10))
@@ -67,7 +90,7 @@ def check_http_content(url, expected_content):
             status, detail = verify_http_content_alignment(actual, expected_content)
             return actual, status, detail
         else:
-            return f"Status {response.status_code}", "❌ FAIL", f"Server returned non-200 code."
+            return f"Status {response.status_code}", "❌ FAIL", "Server returned non-200 code."
 
     except requests.exceptions.SSLError as e:
         return "SSL Error", "❌ FAIL", f"SSL Certificate Problem: {str(e).split(']')[-1].strip()}"
@@ -75,26 +98,27 @@ def check_http_content(url, expected_content):
         return "Connection Error", "❌ FAIL", "DNS Resolution Failed or Server Unreachable."
     except Exception as e:
         return "Error", "❌ FAIL", str(e)
+    
 
-## Extension of HTTP File check
-"""
-Strict character-by-character comparison
-Extension of HTTP Token check
-"""
+# Strict character-by-character comparison
+# Extension of HTTP Token check
 def verify_http_content_alignment(actual, expected):
     """
-    Performs a strict check for case sensitivity.
-    Trailing newlines or spaces are ignored via .strip().
+    Performs a strict check for case sensitivity and carriage returns.
+    Only trailing newlines (\\n) are ignored; carriage returns (\\r) are kept.
     """
-    # Clean the actual response of trailing/leading whitespace/newlines
-    actual_clean = actual.strip()
+    # rstrip only the newline character. \r stays if present.
+    actual_clean = actual.rstrip('\n')
     
     if actual_clean == expected:
-        return "✅ PASS", "Match is perfect (ignoring trailing whitespace/newlines)."
+        return "✅ PASS", "Match is perfect (ignoring trailing newline)."
 
     # Check for length differences
     if len(actual_clean) != len(expected):
-        return "❌ FAIL", f"Length mismatch: Returned={len(actual_clean)}, Expected={len(expected)}."
+        detail = f"Length mismatch: Returned={len(actual_clean)}, Expected={len(expected)}."
+        if '\r' in actual_clean and '\r' not in expected:
+            detail += " (Detected unexpected carriage return \\r)"
+        return "❌ FAIL", detail
 
     # Check for case sensitivity or character mismatch
     for i, (a, e) in enumerate(zip(actual_clean, expected)):
@@ -102,9 +126,11 @@ def verify_http_content_alignment(actual, expected):
             if a.lower() == e.lower():
                 return "❌ FAIL", f"Case mismatch at index {i}: '{a}' should be '{e}'."
             else:
-                return "❌ FAIL", f"Char mismatch at index {i}: '{a}' instead of '{e}'."
+                char_a = repr(a) if a == '\r' else a
+                return "❌ FAIL", f"Char mismatch at index {i}: {char_a} instead of '{e}'."
 
     return "❌ FAIL", "Unknown mismatch."
+
 
 """
 Check HTTP Redirect
@@ -133,12 +159,23 @@ def check_http_redirect(url, expected_target):
 """
 Fetch domain validation data from Akamai
 """
-def get_domain_validation(domain, scope):
+def get_domain_validation(domain, scope, edgerc_path, section, account_override):
+    
     try:
-        edgerc = EdgeRc('~/.edgerc')
-        section = 'default'
+        edgerc = EdgeRc(edgerc_path)
         baseurl = edgerc.get(section, 'host')
-        account_id = edgerc.get(section, 'account_key')
+        
+        # Priority: 1. Command line flag (-a) | 2. .edgerc file | 3. None
+        account_id = account_override
+        if not account_id:
+            try:
+                account_id = edgerc.get(section, 'account_key')
+            except:
+                debug("No account_key found in .edgerc, and no -a flag provided. Using default accountID for API client.")
+                account_id = None
+        
+        display_account = account_id if account_id else "Default"
+        print(f"--- Account ID: {display_account}")
         
         session = requests.Session()
         session.auth = EdgeGridAuth.from_edgerc(edgerc, section)
@@ -147,7 +184,12 @@ def get_domain_validation(domain, scope):
             baseurl = f"https://{baseurl}"
             
         endpoint = f"{baseurl}/domain-validation/v1/domains/{domain}"
-        qs = {'accountSwitchKey': account_id, 'validationScope': scope}
+        
+        # Prepare Query Strings
+        qs = {'validationScope': scope}
+        if account_id:
+            qs['accountSwitchKey'] = account_id
+            debug(f"Using accountSwitchKey: {account_id}")
         
         response = session.get(endpoint, params=qs)
         
@@ -156,8 +198,20 @@ def get_domain_validation(domain, scope):
         else:
             print(f"--- API ERROR ---")
             print(f"Status Code: {response.status_code}")
-            print(f"Response Body: {response.text}")
+            
+            try:
+                error_json = response.json()
+                print("Response Body:")
+                print(json.dumps(error_json, indent=4))
+            except Exception:
+                # If the response isn't JSON, print the raw text
+                print(f"Response Body: {response.text}")           
+            
+            if response.status_code == 404:
+                print(f"Verify if {domain} is in https://control.akamai.com/apps/domain-validation/#/domains for account: {display_account}")
+            
             return None
+            
     except Exception as e:
         print(f"Critical Connection Error: {e}")
         return None
@@ -226,7 +280,13 @@ def main():
     args = parse_args()
     DEBUG = args.debug
 
-    validation_data = get_domain_validation(args.hostname, args.scope)
+    validation_data = get_domain_validation(
+        args.hostname, 
+        args.scope, 
+        args.edgerc, 
+        args.section, 
+        args.account
+    )
     if not validation_data:
         sys.exit(1)
 
@@ -242,7 +302,7 @@ def main():
 
     if status in ["REQUEST_ACCEPTED", "VALIDATION_IN_PROGRESS"]:
         challenge = validation_data.get("validationChallenge", {})
-        print(f"--- Current DOM validation status: {status} for {name} ---\n")
+        print(f"--- Current DOM validation status: {status} for {name} ({args.scope})\n")
         evaluate_challenge(challenge)
     else:
         print(f"Unknown Domain Status: {status}")

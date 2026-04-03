@@ -4,11 +4,11 @@ This script takes a record you are trying to validate - hostname, wildcard (with
 
 # Usage
 ```
-dom_token_check.py [-h] -s {HOST,DOMAIN,WILDCARD} [--debug] hostname
+dom_token_check.py [-h] -s {HOST,DOMAIN,WILDCARD} [-e EDGERC] [--section SECTION] [-a ACCOUNT] [--debug] hostname
 ```
 Example:
 ```
-python dom_token_check.py domvalapi2.laurenceleccia.com -s HOST --debug
+python dom_token_check.py domvalapi2.laurenceleccia.com -s HOST --section my_section -e ~/cred/.edgerc -a 1-599
 ```
 
 ```
@@ -51,5 +51,5 @@ pip install dnspython requests akamai-edgegrid-python
 
 ## Akamai API client
 * Have valid and active API client from Control Center
-* Credentials in `~/.edgerc`
+* Credentials in an `~/.edgerc` file (the file location can be overwritten)
 * API: Domain Ownership Manager (READ-WRITE)
