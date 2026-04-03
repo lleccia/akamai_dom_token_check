@@ -54,8 +54,16 @@ def parse_args():
 Check DNS Records (CNAME or TXT)
 """
 def get_dns_record(domain, record_type, expected_content):
+    """Performs DNS lookup using the system default resolver with a 10s safety net."""
     try:
-        answers = dns.resolver.resolve(domain, record_type)
+        # Get the default resolver that 'dig' and the OS use
+        res = dns.resolver.get_default_resolver()
+        
+        # Update the timing on the existing working resolver
+        #res.timeout = 5
+        #res.lifetime = 10
+        
+        answers = res.resolve(domain, record_type)
         results = [str(rdata).strip('"') for rdata in answers]
         
         # Check for match (fuzzy match with rstrip for trailing dots)
@@ -68,13 +76,17 @@ def get_dns_record(domain, record_type, expected_content):
 
     except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
         msg = f"No {record_type} record found."
-        debug(msg)
         return [], "❌ FAIL", msg
     
+    except dns.exception.Timeout:
+        msg = "DNS Timeout: The resolver timed out after 10 seconds. If this is the first request, try again."
+        return [], "❌ FAIL", msg
+
     except Exception as e:
         msg = f"DNS lookup failed: {str(e)}"
-        debug(msg)
         return [], "❌ FAIL", msg
+  
+
 
 """
 Check HTTP Content

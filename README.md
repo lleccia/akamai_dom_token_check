@@ -11,8 +11,16 @@ Example:
 python dom_token_check.py domvalapi2.laurenceleccia.com -s HOST --section my_section -e ~/cred/.edgerc -a 1-599
 ```
 
+If the status is VALIDATED
 ```
---- Current DOM validation status: REQUEST_ACCEPTED for domvalapi2.laurenceleccia.com ---
+--- Account ID: 1-9ATPD
+✅ www.laurenceleccia.com (HOST) was validated by SYSTEM on 2025-06-12T06:46:03Z
+```
+
+If the status is REQUEST_ACCEPTED or VALIDATION_IN_PROGRESS
+```
+--- Account ID: 1-9ATPD
+--- Current DOM validation status: VALIDATION_IN_PROGRESS for domvalapi2.laurenceleccia.com (HOST)
 
 [DNS CNAME]
  Verifying: _acme-challenge.domvalapi2.laurenceleccia.com
@@ -52,4 +60,4 @@ pip install dnspython requests akamai-edgegrid-python
 ## Akamai API client
 * Have valid and active API client from Control Center
 * Credentials in an `~/.edgerc` file (the file location can be overwritten)
-* API: Domain Ownership Manager (READ-WRITE)
+* API: Domain Ownership Manager (minimum: READ-ONLY)
