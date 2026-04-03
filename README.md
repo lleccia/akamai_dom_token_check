@@ -46,9 +46,12 @@ python dom_token_check.py domvalapi2.laurenceleccia.com -s HOST --debug
 ```
 
 
-## Pre-requisite
+# Pre-requisite
 ```
 pip install dnspython requests akamai-edgegrid-python
 ```
 
-Have valid and active .edgerc file in `~/.edgerc`
+## Akamai API client
+* Have valid and active API client from Control Center
+* Credentials in `~/.edgerc`
+* API: Domain Ownership Manager (READ-WRITE)
