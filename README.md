@@ -8,7 +8,7 @@ dom_token_check.py [-h] -s {HOST,DOMAIN,WILDCARD} [-e EDGERC] [--section SECTION
 ```
 Example:
 ```
-python dom_token_check.py domvalapi2.laurenceleccia.com -s HOST --section my_section -e ~/cred/.edgerc -a 1-599
+> python .\dom_token_check.py domvalapi2.laurenceleccia.com -s HOST --section my_section -e ~/cred/.edgerc -a 1-9ATPD
 ```
 
 If the status is VALIDATED
@@ -20,35 +20,34 @@ If the status is VALIDATED
 If the status is REQUEST_ACCEPTED or VALIDATION_IN_PROGRESS
 ```
 --- Account ID: 1-9ATPD
---- Current DOM validation status: VALIDATION_IN_PROGRESS for domvalapi2.laurenceleccia.com (HOST)
+--- DOM validation status: REQUEST_ACCEPTED for domvalapi2.laurenceleccia.com (HOST)
 
 [DNS CNAME]
  Verifying: _acme-challenge.domvalapi2.laurenceleccia.com
  Expected:  ac.008e062634d1d23a6f432b70454d90a4.domvalapi2.laurenceleccia.com.validate-akdv.net
- Returned:  ['ac.notherighttoken.validate-akdv.net.']
+ Returned:  ac.deact-008e062634d1d23a6f432b70454d90a4-deact.domvalapi2.laurenceleccia.com.validate-akdv.net.
  Result:    ❌ FAIL
- Reason:    No matching record found in results.
+ Reason:    No matching record found in the returned results.
 
 [DNS TXT]
  Verifying: _akamai-host-challenge.domvalapi2.laurenceleccia.com
- Expected:  JrujKbwLYb3XcFJO9Yy5uwAou7xvRocGn7uDan7wU49-DYw321JfDmKopIxraWim6A
- Returned:  ['somekindofwrongtoken']
- Result:    ❌ FAIL
- Reason:    No matching record found in results.
+ Expected:  kyTE-D_QN0I-o4sdq-sBigWLxMA9nDPwK5Nh1DZhcRXu_fFGAwTnQxV6XYEv
+ Returned:  [another_TXT_record_for_akamai-host-challenge, aTXTrecordfor_akamai-host-challenge, kyTE-D_QN0I-o4sdq-sBigWLxMA9nDPwK5Nh1DZhcRXu_fFGAwTnQxV6XYEv]
+ Result:    ✅ PASS
 
 [HTTP Token]
- Verifying: https://domvalapi2.laurenceleccia.com/.well-known/akamai/akamai-challenge/Tgh14KET5zEw6b_nzfMtvg
- Expected:  JrujKbwLYb3XcFJO9Yy5uwAou7xvRocGn7uDan7wU49-DYw321JfDmKopIxraWim6A
- Returned:  'JrujKbwLYb3XcFJO9Yy5uwAou7xvRocGn7uDan7wU49-DYw321JfDmKopIxraWim6a\n'
+ Verifying: https://domvalapi2.laurenceleccia.com/.well-known/akamai/akamai-challenge/3HX-hBvTbpb3vCWT7COTVQ
+ Expected:  kyTE-D_QN0I-o4sdq-sBigWLxMA9nDPwK5Nh1DZhcRXu_fFGAwTnQxV6XYEv
+ Returned:  'Connection Error'
  Result:    ❌ FAIL
- Reason:    Case mismatch at index 65: 'a' should be 'A'.
+ Reason:    DNS Resolution Failed or Server Unreachable.
 
 [HTTP Redirect]
- Verifying: https://domvalapi2.laurenceleccia.com/.well-known/akamai/akamai-challenge/Tgh14KET5zEw6b_nzfMtvg
- Expected:  https://validation.akamai.com/.well-known/akamai/akamai-challenge/JrujKbwLYb3XcFJO9Yy5uwAou7xvRocGn7uDan7wU49-DYw321JfDmKopIxraWim6A
- Returned:  Status 200
+ Verifying: https://domvalapi2.laurenceleccia.com/.well-known/akamai/akamai-challenge/3HX-hBvTbpb3vCWT7COTVQ
+ Expected:  https://validation.akamai.com/.well-known/akamai/akamai-challenge/kyTE-D_QN0I-o4sdq-sBigWLxMA9nDPwK5Nh1DZhcRXu_fFGAwTnQxV6XYEv
+ Returned:  Connection Error
  Result:    ❌ FAIL
- Reason:    Expected 3xx redirect.
+ Reason:    DNS Resolution Failed or Server Unreachable.
 ```
 
 

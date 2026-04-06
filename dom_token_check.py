@@ -54,22 +54,21 @@ def parse_args():
 Check DNS Records (CNAME or TXT)
 """
 def get_dns_record(domain, record_type, expected_content):
-    """Performs DNS lookup using the system default resolver with a 10s safety net."""
+    """Performs DNS lookup. For TXT, it checks if any of the returned records match."""
     try:
-        # Get the default resolver that 'dig' and the OS use
+        # Use the default resolver for system DNS parity
         res = dns.resolver.get_default_resolver()
-        
-        # Update the timing on the existing working resolver
-        #res.timeout = 5
-        #res.lifetime = 10
         
         answers = res.resolve(domain, record_type)
         results = [str(rdata).strip('"') for rdata in answers]
+        debug(f"{results}")
         
-        # Check for match (fuzzy match with rstrip for trailing dots)
+        # This handles both CNAME (unique) and TXT (multiple)
+        # It passes if ANY of the returned records match the expected token
         success = any(expected_content.rstrip('.') == r.rstrip('.') for r in results)
+        
         status = "✅ PASS" if success else "❌ FAIL"
-        detail = "Match found." if success else "No matching record found in results."
+        detail = "Match found." if success else "No matching record found in the returned results."
 
         debug(f"Running {record_type} for {domain}: {results}")
         return results, status, detail
@@ -79,22 +78,25 @@ def get_dns_record(domain, record_type, expected_content):
         return [], "❌ FAIL", msg
     
     except dns.exception.Timeout:
-        msg = "DNS Timeout: The resolver timed out after 10 seconds. If this is the first request, try again."
+        msg = "DNS Timeout: The resolver timed out. If this is the first request, try again."
         return [], "❌ FAIL", msg
 
     except Exception as e:
         msg = f"DNS lookup failed: {str(e)}"
         return [], "❌ FAIL", msg
-  
 
 
 """
 Check HTTP Content
 """
 def check_http_content(url, expected_content):
-    """Fetches HTTP content and initiates strict character verification."""
+    """
+    Fetches HTTP content and initiates strict character verification.
+    Differentiates between DNS, Connection, and Timeout errors.
+    """
     debug(f"Checking URL content: {url}")
     try:
+        # timeout=(connect_timeout, read_timeout)
         response = requests.get(url, timeout=(5, 10))
         
         if response.status_code == 200:
@@ -102,12 +104,27 @@ def check_http_content(url, expected_content):
             status, detail = verify_http_content_alignment(actual, expected_content)
             return actual, status, detail
         else:
-            return f"Status {response.status_code}", "❌ FAIL", "Server returned non-200 code."
+            return f"Status {response.status_code}", "❌ FAIL", f"Server returned {response.status_code}."
+
+    except requests.exceptions.ConnectTimeout:
+        # The DNS resolved, but we couldn't establish a TCP connection
+        return "Connect Timeout", "❌ FAIL", "Server did not respond (TCP Handshake failed)."
+
+    except requests.exceptions.ReadTimeout:
+        # Connected, but the server took too long to send data
+        return "Read Timeout", "❌ FAIL", "Server connected but timed out during data transfer."
 
     except requests.exceptions.SSLError as e:
         return "SSL Error", "❌ FAIL", f"SSL Certificate Problem: {str(e).split(']')[-1].strip()}"
-    except requests.exceptions.ConnectionError:
-        return "Connection Error", "❌ FAIL", "DNS Resolution Failed or Server Unreachable."
+    
+    except requests.exceptions.ConnectionError as e:
+        # We check the underlying error string for 'Name or service not known' or 'gaierror'
+        err_str = str(e).lower()
+        if "name" in err_str or "resolve" in err_str or "getaddrinfo" in err_str:
+            return "DNS Error", "❌ FAIL", "DNS Resolution Failed (Hostname does not exist)."
+        
+        return "Connection Error", "❌ FAIL", "Connection Refused or Network Unreachable."
+    
     except Exception as e:
         return "Error", "❌ FAIL", str(e)
     
@@ -148,25 +165,47 @@ def verify_http_content_alignment(actual, expected):
 Check HTTP Redirect
 """
 def check_http_redirect(url, expected_target):
+    """
+    Checks for a 3xx redirect and compares Location header to target.
+    Differentiates between DNS, Connection, and Timeout errors.
+    """
     debug(f"Checking URL redirect: {url}")
     try:
+        # Use tuple timeout to catch connection hangs early
         response = requests.get(url, timeout=(5, 10), allow_redirects=False)
 
         if 300 <= response.status_code < 400:
             actual = response.headers.get('Location', 'No Redirect Found')
+            # Standardizing both for trailing dots
             success = actual.rstrip('.') == expected_target.rstrip('.')
             status = "✅ PASS" if success else "❌ FAIL"
             detail = "Redirect matches." if success else "Redirect location mismatch."
             return actual, status, detail
         else:
-            return f"Status {response.status_code}", "❌ FAIL", "Expected 3xx redirect."
+            return f"Status {response.status_code}", "❌ FAIL", f"Expected 3xx redirect but got {response.status_code}."
+
+    except requests.exceptions.ConnectTimeout:
+        # DNS resolved, but server didn't respond to the connection request
+        return "Connect Timeout", "❌ FAIL", "Server did not respond (TCP Handshake failed)."
+
+    except requests.exceptions.ReadTimeout:
+        # Connection made, but server hung before sending headers
+        return "Read Timeout", "❌ FAIL", "Server connected but timed out while sending headers."
 
     except requests.exceptions.SSLError as e:
         return "SSL Error", "❌ FAIL", f"SSL Certificate Problem: {str(e).split(']')[-1].strip()}"
-    except requests.exceptions.ConnectionError:
-        return "Connection Error", "❌ FAIL", "DNS Resolution Failed or Server Unreachable."
+    
+    except requests.exceptions.ConnectionError as e:
+        # Logic to identify DNS resolution failures specifically
+        err_str = str(e).lower()
+        if any(keyword in err_str for keyword in ["name", "resolve", "getaddrinfo"]):
+            return "DNS Error", "❌ FAIL", "DNS Resolution Failed (Hostname does not exist)."
+        
+        return "Connection Error", "❌ FAIL", "Connection Refused or Network Unreachable."
+
     except Exception as e:
         return "Error", "❌ FAIL", str(e)
+
 
 """
 Fetch domain validation data from Akamai
@@ -236,26 +275,28 @@ def evaluate_challenge(challenge):
         print("No challenge data found.")
         return
 
-    # CNAME Check
+    # DNS CNAME Check
     cname = challenge.get("cnameRecord")
     if cname:
         actual, status, detail = get_dns_record(cname['name'], "CNAME", cname['target'])
         print(f"[DNS CNAME]")
         print(f" Verifying: {cname['name']}")
         print(f" Expected:  {cname['target']}")
-        print(f" Returned:  {actual}")
+        print(f" Returned:  {actual[0] if actual else 'None'}") # CNAME is unique
         print(f" Result:    {status}")
         if status == "❌ FAIL": print(f" Reason:    {detail}")
         print()
 
-    # TXT Check
+    # DNS TXT Check
     txt = challenge.get("txtRecord")
     if txt:
         actual, status, detail = get_dns_record(txt['name'], "TXT", txt['value'])
         print(f"[DNS TXT]")
         print(f" Verifying: {txt['name']}")
         print(f" Expected:  {txt['value']}")
-        print(f" Returned:  {actual}")
+        # Join multiple TXT records with a comma for better readability
+        returned_str = ", ".join(actual) if actual else "None"
+        print(f" Returned:  [{returned_str}]") 
         print(f" Result:    {status}")
         if status == "❌ FAIL": print(f" Reason:    {detail}")
         print()
@@ -314,8 +355,10 @@ def main():
 
     if status in ["REQUEST_ACCEPTED", "VALIDATION_IN_PROGRESS"]:
         challenge = validation_data.get("validationChallenge", {})
-        print(f"--- Current DOM validation status: {status} for {name} ({args.scope})\n")
+        print(f"--- DOM validation status: {status} for {name} ({args.scope})\n")
         evaluate_challenge(challenge)
+    elif status in ["INVALIDATED"]:
+        print(f"--- DOM validation status: {status} for {name} ({args.scope})\n")
     else:
         print(f"Unknown Domain Status: {status}")
 
