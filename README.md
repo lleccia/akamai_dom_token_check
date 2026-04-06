@@ -1,6 +1,6 @@
 # Domain Onwership Manager token check
 
-This script takes a record you are trying to validate - hostname, wildcard (without the "*") or domain) - and compares the token generated and provided by Akamai's DOM application to the records - CNAME, TXT and HTTP - found
+This script takes a record you are trying to validate - hostname, wildcard (without the "*") or domain) - and compares the token generated and provided by Akamai's DOM application to the records - CNAME, TXT and HTTP - found.
 
 # Usage
 ```
