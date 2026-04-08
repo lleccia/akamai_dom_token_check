@@ -2,6 +2,8 @@
 
 This script takes a record you are trying to validate - hostname, wildcard (without the "*") or domain) - and compares the token generated and provided by Akamai's DOM application to the records - CNAME, TXT and HTTP - found.
 
+<br />
+
 # Usage
 ```
 dom_token_check.py [-h] -s {HOST,DOMAIN,WILDCARD} [-e EDGERC] [--section SECTION] [-a ACCOUNT] [--debug] hostname
@@ -50,6 +52,7 @@ If the status is REQUEST_ACCEPTED or VALIDATION_IN_PROGRESS
  Reason:    DNS Resolution Failed or Server Unreachable.
 ```
 
+<br />
 
 # Pre-requisite
 ```
@@ -57,8 +60,15 @@ pip install dnspython requests akamai-edgegrid-python
 ```
 
 ## Akamai API client
-* A valid and active API client from Control Center
+* A valid and active API client in Control Center
    - Optionally: the API client can have account swtich key capabilities
 * **Portal User (Owner)** has to have a role with at the minimum permission: "Domain Validation (DOM) - Read Access"
-* **Grant API** Domain Ownership Manager (minimum: READ-ONLY)
+* **Grant API** Domain Ownership Manager (minimum scope: READ-ONLY)
 * Credentials in an `~/.edgerc` file (the file location can be overwritten)
+
+<br />
+
+# Troubleshooting
+
+## 403 Forbidden - "The client does not have the grant needed for the request"
+https://community.akamai.com/customers/s/article/General-403-response-for-API
