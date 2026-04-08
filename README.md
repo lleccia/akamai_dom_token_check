@@ -57,6 +57,8 @@ pip install dnspython requests akamai-edgegrid-python
 ```
 
 ## Akamai API client
-* Have valid and active API client from Control Center
+* A valid and active API client from Control Center
+   - Optionally: the API client can have account swtich key capabilities
+* **Portal User (Owner)** has to have a role with at the minimum permission: "Domain Validation (DOM) - Read Access"
+* **Grant API** Domain Ownership Manager (minimum: READ-ONLY)
 * Credentials in an `~/.edgerc` file (the file location can be overwritten)
-* API: Domain Ownership Manager (minimum: READ-ONLY)
