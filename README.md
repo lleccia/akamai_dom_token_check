@@ -9,10 +9,19 @@ This script takes a record you are trying to validate - hostname, wildcard (with
 dom_token_check.py [-h] -s {HOST,DOMAIN,WILDCARD} [-e EDGERC] [--section SECTION] [-a ACCOUNT] [--debug] hostname
 ```
 Example:
+## Windows/VS Code
 ```
 > python .\dom_token_check.py domvalapi2.laurenceleccia.com -s HOST --section my_section -e ~/cred/.edgerc -a 1-9ATPD
 ```
 
+
+## Unix/Linux
+Make sure the file is executable (`chmod 755 dom_token_check.py`)
+```
+$ python dom_token_check.py domvalapi2.laurenceleccia.com -s HOST --section my_section -e ~/cred/.edgerc -a 1-9ATPD
+```
+
+## Examples
 If the status is VALIDATED
 ```
 --- Account ID: 1-9ATPD
