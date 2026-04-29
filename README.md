@@ -1,19 +1,36 @@
 # Domain Onwership Manager token check
 
-This script takes a record you are trying to validate - hostname, wildcard (without the "*") or domain) - and compares the token generated and provided by Akamai's DOM application to the records - CNAME, TXT and HTTP - found.
+This script takes a record you are trying to validate - hostname, wildcard (without the "*") or domain - and compares the token provided by Akamai's DOM application to the records - CNAME, TXT and HTTP - and return whether those record were found.
+
+It does some basic syntax check on the HTTP token (string legnth, case) that are flaged
 
 <br />
 
 # Usage
+
+I do not recommend installing this on LGS, as there are dependencies and packages (see pre-requisite below) that cannot be installed on LSG.
+
 ```
 dom_token_check.py [-h] -s {HOST,DOMAIN,WILDCARD} [-e EDGERC] [--section SECTION] [-a ACCOUNT] [--debug] hostname
+
+positional arguments:
+  hostname              The target domain/hostname
+
+options:
+  -h, --help            show this help message and exit
+  -s, --scope {HOST,DOMAIN,WILDCARD}
+                        Validation scope
+  -e, --edgerc EDGERC   Path to .edgerc file (default: ~/.edgerc)
+  --section SECTION     Section in .edgerc file (default: default)
+  -a, --account ACCOUNT
+                        Account Switch Key (overrides .edgerc account_key)
+  --debug               Enable debug output
 ```
 Example:
 ## Windows/VS Code
 ```
 > python .\dom_token_check.py domvalapi2.laurenceleccia.com -s HOST --section my_section -e ~/cred/.edgerc -a 1-9ATPD
 ```
-
 
 ## Unix/Linux
 Make sure the file is executable (`chmod 755 dom_token_check.py`)
@@ -81,3 +98,6 @@ pip install dnspython requests akamai-edgegrid-python
 
 ## 403 Forbidden - "The client does not have the grant needed for the request"
 https://community.akamai.com/customers/s/article/General-403-response-for-API
+
+# Feedback or bug
+Report to lleccia@akamai.com
