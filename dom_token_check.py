@@ -73,11 +73,12 @@ def get_dns_record(domain, record_type, expected_content):
         if results:
             # Differentiate between a completely wrong record and a 'close' one
             actual_to_compare = results[0].rstrip('.')
-            _, detail = verify_content(actual_to_compare, exp_node)
-            return results, "❌ FAIL", f"Record [0] failed validation: {detail}"
+            _, detail = compare_content(actual_to_compare, exp_node)
+            return results, "❌ FAIL", f"Records do not match:{detail}"
         
         return [], "❌ FAIL", "No records returned from DNS."
 
+    # Handle various DNS-leve errors
     except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
         return [], "❌ FAIL", f"No {record_type} record found."
     except dns.exception.Timeout:
@@ -101,7 +102,7 @@ def check_http_content(url, expected_content):
         
         if response.status_code == 200:
             actual = response.text
-            status, detail = verify_content(actual, expected_content)
+            status, detail = compare_content(actual, expected_content)
             return actual, status, detail
         else:
             return f"Status {response.status_code}", "❌ FAIL", f"Server returned {response.status_code}."
@@ -131,37 +132,48 @@ def check_http_content(url, expected_content):
 
 # Strict character-by-character comparison
 # Extension of HTTP Token check
-def verify_content(actual, expected):
+def compare_content(actual, expected):
     """
-    Performs a strict check for case sensitivity and carriage returns.
-    Collects ALL mismatches instead of stopping at the first one.
+    Performs a strict check and returns a formatted multi-line string 
+    of all mismatches found with ANSI color highlighting.
     """
+    # ANSI Color Codes
+    RED = "\033[1;31m"
+    GREEN = "\033[1;32m"
+    RESET = "\033[0m"
+
     actual_clean = actual.rstrip('\n')
     errors = []
 
     if actual_clean == expected:
         return "✅ PASS", "Match is perfect (ignoring trailing newline)."
 
-    # 1. Check for length differences
+    # 1. Length Check
     if len(actual_clean) != len(expected):
         msg = f"Length mismatch: Returned={len(actual_clean)}, Expected={len(expected)}."
         if '\r' in actual_clean and '\r' not in expected:
-            msg += " (Contains unexpected carriage return \\r)"
+            msg += f" ({RED}Detected unexpected carriage return \\r{RESET})"
         errors.append(msg)
 
-    # 2. Check for character/case mismatches across the length of the strings
-    # We use min length to avoid index out of bounds, length error is already caught above
+    # 2. Detailed Character Check
     for i in range(min(len(actual_clean), len(expected))):
         a, e = actual_clean[i], expected[i]
         if a != e:
+            # Format the characters for display (handling hidden chars)
+            char_a = repr(a) if a in ['\r', '\t', ' '] else f"'{a}'"
+            char_e = f"'{e}'"
+            
             if a.lower() == e.lower():
-                errors.append(f"Case mismatch at index {i}: '{a}' should be '{e}'")
+                errors.append(f"Case mismatch at index {i}: {RED}{char_a}{RESET} should be {GREEN}{char_e}{RESET}")
             else:
-                char_a = repr(a) if a in ['\r', '\t'] else f"'{a}'"
-                errors.append(f"Char mismatch at index {i}: {char_a} instead of '{e}'")
+                errors.append(f"Char mismatch at index {i}: {RED}{char_a}{RESET} instead of {GREEN}{char_e}{RESET}")
 
-    # Join all found errors into a single string
-    detail = " | ".join(errors) if errors else "Unknown mismatch (check hidden characters)."
+    if errors:
+        spacer = "\n             " 
+        detail = spacer + spacer.join(errors)
+    else:
+        detail = "Unknown mismatch (check hidden characters)."
+
     return "❌ FAIL", detail
 
 
@@ -314,7 +326,7 @@ def evaluate_challenge(challenge):
         print(f" Expected:  {http_file['content']}")
         print(f" Returned:  {repr(actual)}")
         print(f" Result:    {status}")
-        if status == "❌ FAIL": print(f" Reason:    {detail}")
+        if status == "❌ FAIL": print(f" Reason:\n{detail}")
         print()
 
     # Redirect Check
