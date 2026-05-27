@@ -54,36 +54,36 @@ def parse_args():
 Check DNS Records (CNAME or TXT)
 """
 def get_dns_record(domain, record_type, expected_content):
-    """Performs DNS lookup. For TXT, it checks if any of the returned records match."""
+    """
+    Performs DNS lookup. For TXT, if multiple records exist and none match, 
+    it reports all mismatches for the first record.
+    """
     try:
-        # Use the default resolver for system DNS parity
         res = dns.resolver.get_default_resolver()
-        
         answers = res.resolve(domain, record_type)
         results = [str(rdata).strip('"') for rdata in answers]
-        debug(f"{results}")
         
-        # This handles both CNAME (unique) and TXT (multiple)
-        # It passes if ANY of the returned records match the expected token
-        success = any(expected_content.rstrip('.') == r.rstrip('.') for r in results)
+        exp_node = expected_content.rstrip('.')
         
-        status = "✅ PASS" if success else "❌ FAIL"
-        detail = "Match found." if success else "No matching record found in the returned results."
+        # Check if ANY record is a perfect match
+        if any(exp_node == r.rstrip('.') for r in results):
+            return results, "✅ PASS", "Match found."
 
-        debug(f"Running {record_type} for {domain}: {results}")
-        return results, status, detail
+        # If we have records but none matched, diagnose the first one found
+        if results:
+            # Differentiate between a completely wrong record and a 'close' one
+            actual_to_compare = results[0].rstrip('.')
+            _, detail = verify_content(actual_to_compare, exp_node)
+            return results, "❌ FAIL", f"Record [0] failed validation: {detail}"
+        
+        return [], "❌ FAIL", "No records returned from DNS."
 
     except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
-        msg = f"No {record_type} record found."
-        return [], "❌ FAIL", msg
-    
+        return [], "❌ FAIL", f"No {record_type} record found."
     except dns.exception.Timeout:
-        msg = "DNS Timeout: The resolver timed out. If this is the first request, try again."
-        return [], "❌ FAIL", msg
-
+        return [], "❌ FAIL", "DNS Timeout: Resolver timed out."
     except Exception as e:
-        msg = f"DNS lookup failed: {str(e)}"
-        return [], "❌ FAIL", msg
+        return [], "❌ FAIL", f"DNS lookup failed: {str(e)}"
 
 
 """
@@ -101,7 +101,7 @@ def check_http_content(url, expected_content):
         
         if response.status_code == 200:
             actual = response.text
-            status, detail = verify_http_content_alignment(actual, expected_content)
+            status, detail = verify_content(actual, expected_content)
             return actual, status, detail
         else:
             return f"Status {response.status_code}", "❌ FAIL", f"Server returned {response.status_code}."
@@ -131,34 +131,38 @@ def check_http_content(url, expected_content):
 
 # Strict character-by-character comparison
 # Extension of HTTP Token check
-def verify_http_content_alignment(actual, expected):
+def verify_content(actual, expected):
     """
     Performs a strict check for case sensitivity and carriage returns.
-    Only trailing newlines (\\n) are ignored; carriage returns (\\r) are kept.
+    Collects ALL mismatches instead of stopping at the first one.
     """
-    # rstrip only the newline character. \r stays if present.
     actual_clean = actual.rstrip('\n')
-    
+    errors = []
+
     if actual_clean == expected:
         return "✅ PASS", "Match is perfect (ignoring trailing newline)."
 
-    # Check for length differences
+    # 1. Check for length differences
     if len(actual_clean) != len(expected):
-        detail = f"Length mismatch: Returned={len(actual_clean)}, Expected={len(expected)}."
+        msg = f"Length mismatch: Returned={len(actual_clean)}, Expected={len(expected)}."
         if '\r' in actual_clean and '\r' not in expected:
-            detail += " (Detected unexpected carriage return \\r)"
-        return "❌ FAIL", detail
+            msg += " (Contains unexpected carriage return \\r)"
+        errors.append(msg)
 
-    # Check for case sensitivity or character mismatch
-    for i, (a, e) in enumerate(zip(actual_clean, expected)):
+    # 2. Check for character/case mismatches across the length of the strings
+    # We use min length to avoid index out of bounds, length error is already caught above
+    for i in range(min(len(actual_clean), len(expected))):
+        a, e = actual_clean[i], expected[i]
         if a != e:
             if a.lower() == e.lower():
-                return "❌ FAIL", f"Case mismatch at index {i}: '{a}' should be '{e}'."
+                errors.append(f"Case mismatch at index {i}: '{a}' should be '{e}'")
             else:
-                char_a = repr(a) if a == '\r' else a
-                return "❌ FAIL", f"Char mismatch at index {i}: {char_a} instead of '{e}'."
+                char_a = repr(a) if a in ['\r', '\t'] else f"'{a}'"
+                errors.append(f"Char mismatch at index {i}: {char_a} instead of '{e}'")
 
-    return "❌ FAIL", "Unknown mismatch."
+    # Join all found errors into a single string
+    detail = " | ".join(errors) if errors else "Unknown mismatch (check hidden characters)."
+    return "❌ FAIL", detail
 
 
 """
