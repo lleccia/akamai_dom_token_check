@@ -363,7 +363,7 @@ def main():
     scope = validation_data.get("validationScope")
     status = validation_data.get("domainStatus")
     method = validation_data.get("validationMethod", "unknown")
-    v_date = validation_data.get("validationRequestedDate", "Not validated")
+    v_date = validation_data.get("validationCompletedDate", "Not validated")
 
     if status == "VALIDATED":
         print(f"✅ {name} ({scope}) was validated by {method} on {v_date}")
