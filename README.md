@@ -1,21 +1,30 @@
-# Domain Onwership Manager token check
+# Domain Ownership Manager Token Check
 
-This script takes a record you are trying to validate - hostname, wildcard (without the "*") or domain - and compares the token provided by Akamai's DOM application to the records - CNAME, TXT and HTTP - and return whether those record were found.
+This script takes a record you are trying to validate (hostname, wildcard without the `*`, or domain) and compares the token provided by Akamai's DOM application to the actual records (CNAME, TXT, and HTTP) to return whether those records were found.
 
-It does some basic syntax check on the HTTP token (string legnth, case) that are flaged
+It also performs basic syntax checks on the HTTP token (string length, case) that will be flagged if incorrect.
 
-<br />
+---
 
-# Pre-requisite
-This script was written and tested using Python version 3.13
+## Prerequisites
 
-You need a few additional libraries:
+This script was written and tested using **Python 3.13**.
+
+You will need a few additional libraries:
 ```
 pip install dnspython requests akamai-edgegrid-python
 ```
 
+### Akamai API client
+* A valid and active API client in Control Center
+   - Optionally: the API client can have account switch key capabilities
+* **Portal User (Owner)** has to have a role with at the minimum permission: "Domain Validation (DOM) - Read Access"
+* **Grant API** Domain Ownership Manager (minimum scope: READ-ONLY)
+* Credentials in an `~/.edgerc` file (the file location can be overwritten)
+
 # Usage
 
+[!WARNING]
 I do not recommend installing this on LGS, as there are dependencies and packages (see pre-requisite below) that cannot be installed on LSG.
 
 ```
@@ -89,13 +98,6 @@ If the status is REQUEST_ACCEPTED or VALIDATION_IN_PROGRESS
 <br />
 
 
-## Akamai API client
-* A valid and active API client in Control Center
-   - Optionally: the API client can have account swtich key capabilities
-* **Portal User (Owner)** has to have a role with at the minimum permission: "Domain Validation (DOM) - Read Access"
-* **Grant API** Domain Ownership Manager (minimum scope: READ-ONLY)
-* Credentials in an `~/.edgerc` file (the file location can be overwritten)
-
 <br />
 
 # Troubleshooting
@@ -103,6 +105,7 @@ If the status is REQUEST_ACCEPTED or VALIDATION_IN_PROGRESS
 ## 403 Forbidden - "The client does not have the grant needed for the request"
 https://community.akamai.com/customers/s/article/General-403-response-for-API
 
+[!IMPORTANT]
 There is a known limitation if the number of API restrictions a client is assigned is larger than 100. This usually happens if "All APIs" is selected instead of "Select APIs". To verify this, click on Edit API Client and check the APIs under the Details. If you have more than 100 API selected, reduce the number, or create a new API client.
 
 # Feedback or bug
