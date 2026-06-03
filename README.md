@@ -24,8 +24,7 @@ pip install dnspython requests akamai-edgegrid-python
 
 # Usage
 
-[!WARNING]
-I do not recommend installing this on LGS, as there are dependencies and packages (see pre-requisite below) that cannot be installed on LSG.
+> ⚠️ **WARNING:** I do not recommend installing this on LGS, as there are dependencies and packages (see prerequisites) that cannot be installed on LGS.
 
 ```
 dom_token_check.py [-h] -s {HOST,DOMAIN,WILDCARD} [-e EDGERC] [--section SECTION] [-a ACCOUNT] [--debug] hostname
@@ -105,8 +104,7 @@ If the status is REQUEST_ACCEPTED or VALIDATION_IN_PROGRESS
 ## 403 Forbidden - "The client does not have the grant needed for the request"
 https://community.akamai.com/customers/s/article/General-403-response-for-API
 
-[!IMPORTANT]
-There is a known limitation if the number of API restrictions a client is assigned is larger than 100. This usually happens if "All APIs" is selected instead of "Select APIs". To verify this, click on Edit API Client and check the APIs under the Details. If you have more than 100 API selected, reduce the number, or create a new API client.
+> 💡 **IMPORTANT:** There is a known limitation if the number of API restrictions a client is assigned is larger than 100. This usually happens if "All APIs" is selected instead of "Select APIs". To verify this, click on Edit API Client and check the APIs under the Details. If you have more than 100 API selected, reduce the number, or create a new API client.
 
 # Feedback or bug
 Report to lleccia@akamai.com
