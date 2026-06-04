@@ -24,7 +24,7 @@ pip install dnspython requests akamai-edgegrid-python
 
 # Usage
 
-> ⚠️ **WARNING:** I do not recommend installing this on LGS, as there are dependencies and packages (see prerequisites) that cannot be installed on LGS.
+> ⚠️ **WARNING:** Do not install on LSG, as there are dependencies and packages (see prerequisites) that cannot be installed on LSG.
 
 ```
 dom_token_check.py [-h] -s {HOST,DOMAIN,WILDCARD} [-e EDGERC] [--section SECTION] [-a ACCOUNT] [--debug] hostname
