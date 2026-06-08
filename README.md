@@ -1,4 +1,4 @@
-# Akamai Domain Ownership Manager Token Check
+# Akamai Domain Ownership Manager (DOM) Token Check
 
 This script takes a record you want to validate (hostname, wildcard without the `*`, or domain), compares the token provided by Akamai's DOM application to the actual records (CNAME, TXT, and HTTP) to return whether those records were found and provides some information about whether the records were found.
 If they are found, but do not match the expected records, the tokens are compared to give detailed explanation about a possible mismatch.
@@ -63,7 +63,7 @@ If the status is VALIDATED
 
 If the status is REQUEST_ACCEPTED or VALIDATION_IN_PROGRESS
 ```
---- Account ID: 1-9ATPD
+--- Account ID: 1-0PLM9O
 --- DOM validation status: REQUEST_ACCEPTED for www.domvalidation.com(HOST)
 
 [DNS CNAME]
@@ -101,6 +101,3 @@ If the status is REQUEST_ACCEPTED or VALIDATION_IN_PROGRESS
 https://community.akamai.com/customers/s/article/General-403-response-for-API
 
 > 💡 **IMPORTANT:** There is a known limitation if the number of API restrictions a client is assigned is larger than 100. This usually happens if "All APIs" is selected instead of "Select APIs". To verify this, click on Edit API Client and check the APIs under the Details. If you have more than 100 API selected, reduce the number, or create a new API client.
-
-# Feedback or bug
-Report to lleccia@akamai.com
