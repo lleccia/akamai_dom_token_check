@@ -11,7 +11,7 @@ This script was written and tested using **Python 3.13**.
 
 You will need a few additional libraries:
 ```
-pip install dnspython requests akamai-edgegrid-python
+pip install -r requirements.txt
 ```
 
 ### Akamai API client
